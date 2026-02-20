@@ -6,14 +6,15 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 )
 
 // Config holds the API configuration
 type Config struct {
-	BaseURL  string
-	APIKey   string
-	Client   *http.Client
+	BaseURL string
+	APIKey  string
+	Client  *http.Client
 }
 
 // DefaultConfig returns a config with defaults
@@ -88,11 +89,10 @@ var StatusCodeMap = map[int]string{
 
 // StatusCodeToString converts a numeric status to string
 func StatusCodeToString(status string) string {
-	// Status can be string "0", "1", etc. or already a string
-	// Try to parse as int first
-	var i int
-	if len(status) == 1 {
-		fmt.Sscanf(status, "%d", &i)
+	// Status can be string "0", "1", etc. or already a string.
+	i, err := strconv.Atoi(status)
+	if err != nil {
+		return status
 	}
 	if s, ok := StatusCodeMap[i]; ok {
 		return s
