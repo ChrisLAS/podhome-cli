@@ -34,8 +34,8 @@ Example:
 		if clipTitle == "" {
 			return fmt.Errorf("--title is required")
 		}
-		if clipStartTime <= 0 {
-			return fmt.Errorf("--start-time is required and must be positive")
+		if clipStartTime < 0 {
+			return fmt.Errorf("--start-time must be zero or greater")
 		}
 		if clipDuration <= 0 {
 			return fmt.Errorf("--duration is required and must be positive")

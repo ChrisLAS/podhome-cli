@@ -68,6 +68,9 @@ Example:
 		if webhookActionType != "episode_published" && webhookActionType != "episode_live" {
 			return fmt.Errorf("--action-type must be 'episode_published' or 'episode_live'")
 		}
+		if err := validateHTTPURL("--url", webhookURL); err != nil {
+			return err
+		}
 
 		req := internal.SubscribeWebhookRequest{
 			URL:        webhookURL,

@@ -3,6 +3,8 @@ package internal
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/url"
 )
 
 // --- Episode Types ---
@@ -27,22 +29,22 @@ type Person struct {
 }
 
 type Episode struct {
-	EpisodeID    string        `json:"episode_id,omitempty"`
-	PublishDate  string        `json:"publish_date,omitempty"`
-	Status       string        `json:"status,omitempty"`
-	Title        string        `json:"title,omitempty"`
-	Description  string        `json:"description,omitempty"`
-	EpisodeNr    int           `json:"episode_nr,omitempty"`
-	SeasonNr     int           `json:"season_nr,omitempty"`
-	Duration     string        `json:"duration,omitempty"`
-	EnclosureURL string        `json:"enclosure_url,omitempty"`
-	Link         string        `json:"link,omitempty"`
-	ImageURL     string        `json:"image_url,omitempty"`
-	EpisodeType  string        `json:"episode_type,omitempty"`
-	Downloads    int           `json:"downloads,omitempty"`
-	Chapters     []Chapter     `json:"chapters,omitempty"`
-	Transcript   []Transcript  `json:"transcript,omitempty"`
-	People       []Person      `json:"people,omitempty"`
+	EpisodeID    string       `json:"episode_id,omitempty"`
+	PublishDate  string       `json:"publish_date,omitempty"`
+	Status       string       `json:"status,omitempty"`
+	Title        string       `json:"title,omitempty"`
+	Description  string       `json:"description,omitempty"`
+	EpisodeNr    int          `json:"episode_nr,omitempty"`
+	SeasonNr     int          `json:"season_nr,omitempty"`
+	Duration     string       `json:"duration,omitempty"`
+	EnclosureURL string       `json:"enclosure_url,omitempty"`
+	Link         string       `json:"link,omitempty"`
+	ImageURL     string       `json:"image_url,omitempty"`
+	EpisodeType  string       `json:"episode_type,omitempty"`
+	Downloads    int          `json:"downloads,omitempty"`
+	Chapters     []Chapter    `json:"chapters,omitempty"`
+	Transcript   []Transcript `json:"transcript,omitempty"`
+	People       []Person     `json:"people,omitempty"`
 }
 
 // --- Episode Request/Response Types ---
@@ -85,7 +87,7 @@ type ModifyEpisodeResponse struct {
 type ScheduleEpisodeRequest struct {
 	EpisodeID   string `json:"episode_id"`
 	PublishDate string `json:"publish_date,omitempty"`
-	PublishNow   bool   `json:"publish_now"`
+	PublishNow  bool   `json:"publish_now"`
 }
 
 type ScheduleEpisodeResponse struct {
@@ -98,33 +100,36 @@ type ScheduleEpisodeResponse struct {
 
 // ListEpisodes retrieves all episodes with optional filters
 func (c *Config) ListEpisodes(status string, includeTranscript, includeChapters, includeDownloads, includePeople bool) ([]Episode, error) {
-	path := "/api/episodes?"
-
+	query := url.Values{}
 	if status != "" {
-		path += "status=" + status + "&"
+		query.Set("status", status)
 	}
 	if includeTranscript {
-		path += "includeTranscript=true&"
+		query.Set("includeTranscript", "true")
 	}
 	if includeChapters {
-		path += "includeChapters=true&"
+		query.Set("includeChapters", "true")
 	}
 	if includeDownloads {
-		path += "includeDownloads=true&"
+		query.Set("includeDownloads", "true")
 	}
 	if includePeople {
-		path += "includePeople=true&"
+		query.Set("includePeople", "true")
+	}
+
+	path := "/api/episodes"
+	if encoded := query.Encode(); encoded != "" {
+		path += "?" + encoded
 	}
 
 	resp, err := c.Do("GET", path, nil)
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var episodes []Episode
 	if err := json.NewDecoder(resp.Body).Decode(&episodes); err != nil {
@@ -140,11 +145,10 @@ func (c *Config) CreateEpisode(req CreateEpisodeRequest) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return "", fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return "", c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var result CreateEpisodeResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
@@ -160,11 +164,10 @@ func (c *Config) UpdateEpisode(req ModifyEpisodeRequest) (*ModifyEpisodeResponse
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var result ModifyEpisodeResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
@@ -180,11 +183,10 @@ func (c *Config) ScheduleEpisode(req ScheduleEpisodeRequest) (*ScheduleEpisodeRe
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var result ScheduleEpisodeResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {

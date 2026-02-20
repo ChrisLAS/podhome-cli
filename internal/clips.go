@@ -3,6 +3,7 @@ package internal
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 )
 
 // --- Clip Types ---
@@ -26,11 +27,10 @@ func (c *Config) CreateClip(req CreateClipRequest) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 201 {
-		return "", fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusCreated {
+		return "", c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var result CreateClipResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {

@@ -10,13 +10,13 @@ import (
 
 // Episode command flags
 var (
-	listStatus           string
-	includeTranscript    bool
-	includeChapters      bool
-	includeDownloads     bool
-	includePeople        bool
+	listStatus        string
+	includeTranscript bool
+	includeChapters   bool
+	includeDownloads  bool
+	includePeople     bool
 
-	createFileURL          string
+	createFileURL         string
 	createTitle           string
 	createDescription     string
 	createLink            string
@@ -34,9 +34,9 @@ var (
 	updateSeasonNr    int
 	updateImageURL    string
 
-	scheduleEpisodeID string
+	scheduleEpisodeID  string
 	schedulePublishNow bool
-	scheduleDate      string
+	scheduleDate       string
 
 	deleteEpisodeID string
 )
@@ -70,8 +70,12 @@ var episodesListCmd = &cobra.Command{
 		fmt.Println(strings.Repeat("-", 100))
 		for _, ep := range episodes {
 			statusStr := internal.StatusCodeToString(ep.Status)
+			displayID := ep.EpisodeID
+			if len(displayID) > 8 {
+				displayID = displayID[:8] + "..."
+			}
 			fmt.Printf("%-40s %-10s %-12s %s\n",
-				ep.EpisodeID[:8]+"...",
+				displayID,
 				statusStr,
 				fmt.Sprintf("S%dE%d", ep.SeasonNr, ep.EpisodeNr),
 				ep.Title,
@@ -87,6 +91,14 @@ var episodesCreateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if createFileURL == "" || createTitle == "" {
 			return fmt.Errorf("both --file-url and --title are required")
+		}
+		if err := validateHTTPURL("--file-url", createFileURL); err != nil {
+			return err
+		}
+		if createLink != "" {
+			if err := validateHTTPURL("--link", createLink); err != nil {
+				return err
+			}
 		}
 
 		req := internal.CreateEpisodeRequest{
@@ -119,6 +131,14 @@ var episodesUpdateCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if updateEpisodeID == "" {
 			return fmt.Errorf("--id is required")
+		}
+		if updateTitle == "" && updateDescription == "" && updateEpisodeNr == 0 && updateSeasonNr == 0 && updateImageURL == "" {
+			return fmt.Errorf("at least one field to update is required")
+		}
+		if updateImageURL != "" {
+			if err := validateHTTPURL("--image-url", updateImageURL); err != nil {
+				return err
+			}
 		}
 
 		req := internal.ModifyEpisodeRequest{
@@ -159,10 +179,13 @@ var episodesScheduleCmd = &cobra.Command{
 		if !schedulePublishNow && scheduleDate == "" {
 			return fmt.Errorf("either --now or --date is required")
 		}
+		if schedulePublishNow && scheduleDate != "" {
+			return fmt.Errorf("--now and --date are mutually exclusive")
+		}
 
 		req := internal.ScheduleEpisodeRequest{
-			EpisodeID:  scheduleEpisodeID,
-			PublishNow: schedulePublishNow,
+			EpisodeID:   scheduleEpisodeID,
+			PublishNow:  schedulePublishNow,
 			PublishDate: scheduleDate,
 		}
 

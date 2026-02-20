@@ -3,6 +3,7 @@ package internal
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 )
 
 // --- Webhook Types ---
@@ -38,11 +39,10 @@ func (c *Config) ListWebhooks() ([]WebhookSubscription, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var webhooks []WebhookSubscription
 	if err := json.NewDecoder(resp.Body).Decode(&webhooks); err != nil {
@@ -58,11 +58,10 @@ func (c *Config) SubscribeWebhook(req SubscribeWebhookRequest) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 201 {
-		return "", fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusCreated {
+		return "", c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	var result SubscribeWebhookResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
@@ -79,11 +78,10 @@ func (c *Config) DeleteWebhook(integrationID string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	return nil
 }
@@ -99,11 +97,10 @@ func (c *Config) TestWebhook(integrationID string) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		return fmt.Errorf("API error: status %d", resp.StatusCode)
+	if resp.StatusCode != http.StatusOK {
+		return c.APIErrorFromResponse(resp)
 	}
+	defer resp.Body.Close()
 
 	return nil
 }
